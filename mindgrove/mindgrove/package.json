@@ -1,0 +1,11 @@
+{
+  "name": "mindgrove",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mindgrove: level-based brain-training and calming games with a growing grove.",
+  "scripts": {
+    "test": "node --test packages/core/test/*.test.js"
+  },
+  "engines": { "node": ">=20" }
+}
