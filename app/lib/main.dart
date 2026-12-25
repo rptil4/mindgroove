@@ -1,12 +1,18 @@
 // ignore_for_file: deprecated_member_use
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'auth/auth_gate.dart';
 import 'games_screen.dart';
 
-void main()=>runApp(const MindgroveApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  runApp(const MindgroveApp());
+}
 const ink=Color(0xFF16444D),mist=Color(0xFFEAF4F5),teal=Color(0xFF7FC8CC),sky=Color(0xFFBFE3F2),leaf=Color(0xFF7FC29A),amber=Color(0xFFF5C96B),sand=Color(0xFFF6F3EC),night=Color(0xFF1B2A33),muted=Color(0xFF668087);
 const btn=ButtonStyle(backgroundColor:WidgetStatePropertyAll(ink),foregroundColor:WidgetStatePropertyAll(Colors.white),padding:WidgetStatePropertyAll(EdgeInsets.all(16)),shape:WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius:BorderRadius.all(Radius.circular(28)))));
-class MindgroveApp extends StatelessWidget{const MindgroveApp({super.key});@override Widget build(BuildContext c)=>MaterialApp(title:'Mindgrove',debugShowCheckedModeBanner:false,theme:ThemeData(useMaterial3:true,scaffoldBackgroundColor:sand,colorScheme:ColorScheme.fromSeed(seedColor:teal,primary:ink),textTheme:const TextTheme(headlineLarge:TextStyle(fontSize:32,fontWeight:FontWeight.w800,color:ink),headlineMedium:TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:ink),titleLarge:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:ink))),home:const Shell());}
+class MindgroveApp extends StatelessWidget{const MindgroveApp({super.key});@override Widget build(BuildContext c)=>MaterialApp(title:'Mindgrove',debugShowCheckedModeBanner:false,theme:ThemeData(useMaterial3:true,scaffoldBackgroundColor:sand,colorScheme:ColorScheme.fromSeed(seedColor:teal,primary:ink),textTheme:const TextTheme(headlineLarge:TextStyle(fontSize:32,fontWeight:FontWeight.w800,color:ink),headlineMedium:TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:ink),titleLarge:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:ink))),home:const AuthGate());}
 enum TabKey{grove,map,insights,calm}
 class Shell extends StatefulWidget{const Shell({super.key});@override State<Shell> createState()=>_ShellState();}
 class _ShellState extends State<Shell>{TabKey tab=TabKey.grove;bool started=false;int drops=120,level=1;void play()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Game(onFinish:(){setState((){drops+=12;level++;});})));@override Widget build(BuildContext c){if(!started)return Welcome(onStart:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Onboard(onDone:(){setState(()=>started=true);Navigator.pop(context);}))));final pages=<Widget>[Home(drops:drops,play:play,library:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const Library())),premium:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const Plus()))),MapPage(level:level,play:play),const Insights(),const Calm()];return Scaffold(body:SafeArea(child:IndexedStack(index:tab.index,children:pages)),bottomNavigationBar:NavigationBar(selectedIndex:tab.index,onDestinationSelected:(i)=>setState(()=>tab=TabKey.values[i]),backgroundColor:Colors.white,indicatorColor:mist,destinations:const[NavigationDestination(icon:Icon(Icons.spa_outlined),label:'Grove'),NavigationDestination(icon:Icon(Icons.map_outlined),label:'Map'),NavigationDestination(icon:Icon(Icons.insights_outlined),label:'Insights'),NavigationDestination(icon:Icon(Icons.self_improvement_outlined),label:'Calm')]));}}
