@@ -52,9 +52,11 @@ class _ShellState extends State<Shell>{
         bestScores:const <String,int>{},
       );
     } catch (_) {
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Progress could not sync. Check your connection and try again.')),
-      );
+      if(mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content:Text('Progress could not sync. Check your connection and try again.')),
+        );
+      }
     }
   }
 
