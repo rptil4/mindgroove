@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../main.dart';
@@ -90,9 +91,11 @@ class _AccountScreenState extends State<AccountScreen> {
     }
     try {
       await _service.resetPassword(_email.text);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password reset email sent.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Password reset email sent.')),
+        );
+      }
     } on FirebaseAuthException catch (e) {
       setState(() => _error = e.message ?? 'Could not send reset email.');
     }
