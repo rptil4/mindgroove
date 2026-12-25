@@ -203,7 +203,7 @@ class _GameScreenState extends State<GameScreen> {
       return GridView.count(
         crossAxisCount: 4,
         children: List<Widget>.generate(8, (i) => _tileCell(
-          _opened.contains(i) || _matched.contains(i) ? const ['☀', '☾', '✿', '◆'][0] == '' ? '' : ['☀', '☾', '✿', '◆'][_cards[i] - 1] : '?',
+          _opened.contains(i) || _matched.contains(i) ? ['☀', '☾', '✿', '◆'][_cards[i] - 1] : '?',
           _matched.contains(i) ? _mist : (_opened.contains(i) ? _amber : Colors.white),
           () => _flip(i))),
       );
@@ -233,7 +233,7 @@ class _GameScreenState extends State<GameScreen> {
       );
     }
     if (_quick) {
-      return Center(child: Text(_quickVisible ? const ['☀', '☾', '✿', '◆'][0] == '' ? '' : ['☀', '☾', '✿', '◆'][_symbol] : 'Choose below',
+      return Center(child: Text(_quickVisible ? ['☀', '☾', '✿', '◆'][_symbol] : 'Choose below',
         style: const TextStyle(fontSize: 76)));
     }
     if (_calm) {
