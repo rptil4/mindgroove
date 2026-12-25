@@ -1,0 +1,17 @@
+{
+  "project_info": {
+    "project_number": "50116176503",
+    "project_id": "mindgroove-37f9c",
+    "storage_bucket": "mindgroove-37f9c.firebasestorage.app"
+  },
+  "client": [{
+    "client_info": {
+      "mobilesdk_app_id": "1:50116176503:android:c81d39373ceb7be8577472",
+      "android_client_info": { "package_name": "com.example.mindgrove_app" }
+    },
+    "oauth_client": [],
+    "api_key": [{ "current_key": "AIzaSyCZ3U5B-21kYR9QGNeLYLmZ4t82MJr4PFk" }],
+    "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+  }],
+  "configuration_version": "1"
+}
