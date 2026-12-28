@@ -8,7 +8,7 @@ void main() {
   testWidgets('shows the Mindgrove welcome experience offline', (tester) async {
     await tester.pumpWidget(const MindgroveApp());
     await tester.pumpAndSettle();
-    expect(find.text('Grow your mind.\\nCalm your day.'), findsOneWidget);
+    expect(find.text('Grow your mind.\nCalm your day.'), findsOneWidget);
     expect(find.text('Get started'), findsOneWidget);
   });
 
