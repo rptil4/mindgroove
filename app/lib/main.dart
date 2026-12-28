@@ -40,7 +40,7 @@ class _ShellState extends State<Shell>{
   void play()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Game(onFinish:_finishGame)));
   @override Widget build(BuildContext c){
     if(_loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));
-    if(!started)return Welcome(onStart:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Onboard(onDone:() async {
+    if (!started) {\n      return Welcome(onStart: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Onboard(onDone: () async {
       final prefs=await SharedPreferences.getInstance();
       await prefs.setBool('mindgrove.onboarded',true);
       if(mounted){setState(()=>started=true);Navigator.pop(context);}
