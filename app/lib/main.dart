@@ -1,19 +1,75 @@
 // ignore_for_file: deprecated_member_use
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'services/mindgrove_ads.dart';
 import 'games_screen.dart';
 
-void main()=>runApp(const MindgroveApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await MindgroveAds.initialize();
+  runApp(const MindgroveApp());
+}
 const ink=Color(0xFF16444D),mist=Color(0xFFEAF4F5),teal=Color(0xFF7FC8CC),sky=Color(0xFFBFE3F2),leaf=Color(0xFF7FC29A),amber=Color(0xFFF5C96B),sand=Color(0xFFF6F3EC),night=Color(0xFF1B2A33),muted=Color(0xFF668087);
 const btn=ButtonStyle(backgroundColor:WidgetStatePropertyAll(ink),foregroundColor:WidgetStatePropertyAll(Colors.white),padding:WidgetStatePropertyAll(EdgeInsets.all(16)),shape:WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius:BorderRadius.all(Radius.circular(28)))));
 class MindgroveApp extends StatelessWidget{const MindgroveApp({super.key});@override Widget build(BuildContext c)=>MaterialApp(title:'Mindgrove',debugShowCheckedModeBanner:false,theme:ThemeData(useMaterial3:true,scaffoldBackgroundColor:sand,colorScheme:ColorScheme.fromSeed(seedColor:teal,primary:ink),textTheme:const TextTheme(headlineLarge:TextStyle(fontSize:32,fontWeight:FontWeight.w800,color:ink),headlineMedium:TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:ink),titleLarge:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:ink))),home:const Shell());}
 enum TabKey{grove,map,insights,calm}
 class Shell extends StatefulWidget{const Shell({super.key});@override State<Shell> createState()=>_ShellState();}
-class _ShellState extends State<Shell>{TabKey tab=TabKey.grove;bool started=false;int drops=120,level=1;void play()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Game(onFinish:(){setState((){drops+=12;level++;});})));@override Widget build(BuildContext c){if(!started)return Welcome(onStart:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Onboard(onDone:(){setState(()=>started=true);Navigator.pop(context);}))));final pages=<Widget>[Home(drops:drops,play:play,library:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const Library())),premium:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const Plus()))),MapPage(level:level,play:play),const Insights(),const Calm()];return Scaffold(body:SafeArea(child:IndexedStack(index:tab.index,children:pages)),bottomNavigationBar:NavigationBar(selectedIndex:tab.index,onDestinationSelected:(i)=>setState(()=>tab=TabKey.values[i]),backgroundColor:Colors.white,indicatorColor:mist,destinations:const[NavigationDestination(icon:Icon(Icons.spa_outlined),label:'Grove'),NavigationDestination(icon:Icon(Icons.map_outlined),label:'Map'),NavigationDestination(icon:Icon(Icons.insights_outlined),label:'Insights'),NavigationDestination(icon:Icon(Icons.self_improvement_outlined),label:'Calm')]));}}
+class _ShellState extends State<Shell>{
+  TabKey tab=TabKey.grove;
+  bool started=false,_loading=true;
+  int drops=0,level=1,gamesPlayed=0;
+  @override void initState(){super.initState();_loadLocal();}
+  Future<void> _loadLocal() async {
+    final prefs=await SharedPreferences.getInstance();
+    if(!mounted)return;
+    setState((){
+      drops=prefs.getInt('mindgrove.drops')??0;
+      level=prefs.getInt('mindgrove.level')??1;
+      gamesPlayed=prefs.getInt('mindgrove.gamesPlayed')??0;
+      started=prefs.getBool('mindgrove.onboarded')??false;
+      _loading=false;
+    });
+  }
+  Future<void> _saveLocal() async {
+    final prefs=await SharedPreferences.getInstance();
+    await prefs.setInt('mindgrove.drops',drops);
+    await prefs.setInt('mindgrove.level',level);
+    await prefs.setInt('mindgrove.gamesPlayed',gamesPlayed);
+  }
+  Future<void> _finishGame() async {
+    setState((){drops+=12;level+=1;gamesPlayed+=1;});
+    await _saveLocal();
+  }
+  void play()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Game(onFinish:_finishGame)));
+  @override Widget build(BuildContext c){
+    if(_loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));
+    if (!started) {
+      return Welcome(onStart: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Onboard(onDone: () async {
+      final prefs=await SharedPreferences.getInstance();
+      await prefs.setBool('mindgrove.onboarded',true);
+      if(mounted){setState(()=>started=true);Navigator.pop(context);}
+    }))));
+    }
+    final pages=<Widget>[
+      Home(drops:drops,play:play,library:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const Library())),premium:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const Plus()))),
+      MapPage(level:level,play:play),const Insights(),const Calm()
+    ];
+    return Scaffold(
+      body:SafeArea(child:IndexedStack(index:tab.index,children:pages)),
+      bottomNavigationBar:NavigationBar(selectedIndex:tab.index,onDestinationSelected:(i)=>setState(()=>tab=TabKey.values[i]),backgroundColor:Colors.white,indicatorColor:mist,destinations:const[
+        NavigationDestination(icon:Icon(Icons.spa_outlined),label:'Grove'),
+        NavigationDestination(icon:Icon(Icons.map_outlined),label:'Map'),
+        NavigationDestination(icon:Icon(Icons.insights_outlined),label:'Insights'),
+        NavigationDestination(icon:Icon(Icons.self_improvement_outlined),label:'Calm')
+      ])
+    );
+  }
+}
 class Welcome extends StatelessWidget{const Welcome({super.key,required this.onStart});final VoidCallback onStart;@override Widget build(BuildContext c)=>Scaffold(backgroundColor:sky,body:SafeArea(child:Padding(padding:const EdgeInsets.all(24),child:Column(children:[const Brand(),const Spacer(),const IslandArt(height:260),Text('Grow your mind.\nCalm your day.',textAlign:TextAlign.center,style:Theme.of(c).textTheme.headlineLarge?.copyWith(fontSize:38)),const SizedBox(height:12),const Text('A little play, a little peace, a brighter you.',style:TextStyle(color:ink)),const Spacer(),SizedBox(width:double.infinity,child:FilledButton(onPressed:onStart,style:btn,child:const Text('Get started'))),TextButton(onPressed:onStart,child:const Text('I already have an account',style:TextStyle(color:ink)))]))));}
 class Onboard extends StatefulWidget{const Onboard({super.key,required this.onDone});final VoidCallback onDone;@override State<Onboard> createState()=>_OnboardState();}
 class _OnboardState extends State<Onboard>{String goal='Focus';bool reminder=true;@override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:const Text('A little about you'),backgroundColor:sand),body:Padding(padding:const EdgeInsets.all(22),child:ListView(padding:EdgeInsets.zero,children:[const LinearProgressIndicator(value:.7,color:teal,backgroundColor:mist),const SizedBox(height:24),Text('What would you like to grow?',style:Theme.of(c).textTheme.headlineLarge),const Text('Choose what feels right today. You can change this anytime.',style:TextStyle(color:muted)),RadioGroup<String>(groupValue:goal,onChanged:(x){if(x!=null)setState(()=>goal=x);},child:Column(children:[for(final v in ['Focus','Memory','Calm','Sleep wind-down'])Card(color:goal==v?mist:Colors.white,elevation:0,child:RadioListTile<String>(value:v,title:Text(v)))])),SwitchListTile(value:reminder,onChanged:(v)=>setState(()=>reminder=v),title:const Text('Daily gentle reminder')),const SizedBox(height:16),FilledButton(onPressed:widget.onDone,style:btn,child:const Text('Continue'))])));}
-class Home extends StatelessWidget{const Home({super.key,required this.drops,required this.play,required this.library,required this.premium});final int drops;final VoidCallback play,library,premium;@override Widget build(BuildContext c)=>ListView(padding:const EdgeInsets.all(20),children:[Row(children:[const Brand(),const Spacer(),const Icon(Icons.local_fire_department,color:amber),const Text('7 day streak',style:TextStyle(color:ink,fontWeight:FontWeight.w800)),const SizedBox(width:12),const Icon(Icons.water_drop,color:teal),Text('$drops',style:const TextStyle(color:ink,fontWeight:FontWeight.w800))]),const IslandArt(height:200),Text('Your grove',style:Theme.of(c).textTheme.headlineLarge),const Text('Every small session helps your grove grow.',style:TextStyle(color:muted)),const SizedBox(height:16),const Row(children:[Expanded(child:Skill('Memory','L7',Icons.lightbulb_outline)),SizedBox(width:8),Expanded(child:Skill('Focus','L5',Icons.center_focus_strong)),SizedBox(width:8),Expanded(child:Skill('All games','18',Icons.grid_view))]),const SizedBox(height:20),Row(children:[Text('Today’s session',style:Theme.of(c).textTheme.titleLarge),const Spacer(),TextButton(onPressed:library,child:const Text('Game library'))]),Card(color:Colors.white,elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24)),child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[const ListTile(leading:CircleAvatar(backgroundColor:mist,child:Icon(Icons.auto_awesome,color:ink)),title:Text('A fresh little challenge',style:TextStyle(color:ink,fontWeight:FontWeight.w800)),subtitle:Text('4 games · about 8 minutes')),const LinearProgressIndicator(value:.25,color:leaf,backgroundColor:mist),const SizedBox(height:14),SizedBox(width:double.infinity,child:FilledButton(onPressed:play,style:btn,child:const Text('Continue session')))]))),Card(color:const Color(0xFFFFF8E8),elevation:0,child:ListTile(leading:const Icon(Icons.workspace_premium,color:amber),title:const Text('Explore Mindgrove Plus'),trailing:TextButton(onPressed:premium,child:const Text('Explore'))))]);}
+class Home extends StatelessWidget{const Home({super.key,required this.drops,required this.play,required this.library,required this.premium});final int drops;final VoidCallback play,library,premium;@override Widget build(BuildContext c)=>ListView(padding:const EdgeInsets.all(20),children:[Row(children:[const Brand(),const Spacer(),const Icon(Icons.local_fire_department,color:amber),const Text('7 day streak',style:TextStyle(color:ink,fontWeight:FontWeight.w800)),const SizedBox(width:12),const Icon(Icons.water_drop,color:teal),Text('$drops',style:const TextStyle(color:ink,fontWeight:FontWeight.w800))]),const IslandArt(height:200),Text('Your grove',style:Theme.of(c).textTheme.headlineLarge),const Text('Every small session helps your grove grow.',style:TextStyle(color:muted)),const SizedBox(height:16),const Row(children:[Expanded(child:Skill('Memory','L7',Icons.lightbulb_outline)),SizedBox(width:8),Expanded(child:Skill('Focus','L5',Icons.center_focus_strong)),SizedBox(width:8),Expanded(child:Skill('All games','18',Icons.grid_view))]),const SizedBox(height:20),Row(children:[Text('Today’s session',style:Theme.of(c).textTheme.titleLarge),const Spacer(),TextButton(onPressed:library,child:const Text('Game library'))]),Card(color:Colors.white,elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24)),child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[const ListTile(leading:CircleAvatar(backgroundColor:mist,child:Icon(Icons.auto_awesome,color:ink)),title:Text('A fresh little challenge',style:TextStyle(color:ink,fontWeight:FontWeight.w800)),subtitle:Text('4 games · about 8 minutes')),const LinearProgressIndicator(value:.25,color:leaf,backgroundColor:mist),const SizedBox(height:14),SizedBox(width:double.infinity,child:FilledButton(onPressed:play,style:btn,child:const Text('Continue session')))]))),const SizedBox(height:16),const Center(child:MindgroveBannerAd()),Card(color:const Color(0xFFFFF8E8),elevation:0,child:ListTile(leading:const Icon(Icons.workspace_premium,color:amber),title:const Text('Explore Mindgrove Plus'),trailing:TextButton(onPressed:premium,child:const Text('Explore'))))]);}
 class Skill extends StatelessWidget{const Skill(this.label,this.value,this.icon,{super.key});final String label,value;final IconData icon;@override Widget build(BuildContext c)=>Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:mist,borderRadius:BorderRadius.circular(18)),child:Column(children:[Icon(icon,color:ink),Text(label,style:const TextStyle(color:muted,fontSize:11)),Text(value,style:const TextStyle(color:ink,fontWeight:FontWeight.w800))]));}
 class MapPage extends StatelessWidget{const MapPage({super.key,required this.level,required this.play});final int level;final VoidCallback play;@override Widget build(BuildContext c)=>ListView(padding:const EdgeInsets.all(20),children:[const Brand(),Text('Meadow Island',style:Theme.of(c).textTheme.headlineLarge),const Text('Follow the path. Every step counts.',style:TextStyle(color:muted)),Container(height:520,margin:const EdgeInsets.only(top:18),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFFDDF0E2),Color(0xFFBFE3D0)]),borderRadius:BorderRadius.circular(28)),child:Stack(children:[for(int i=0;i<10;i++)Positioned(left:i.isEven?28:null,right:i.isOdd?28:null,top:18.0+i*49.0,child:GestureDetector(onTap:play,child:Column(children:[CircleAvatar(backgroundColor:i<level?amber:Colors.white,child:Icon(i<level?Icons.star:Icons.lock_outline,color:ink)),const Text('Level',style:TextStyle(color:ink,fontSize:11,fontWeight:FontWeight.w800))]))),const Positioned(right:20,bottom:20,child:Text('🦋',style:TextStyle(fontSize:44)))]))]);}
 class Insights extends StatelessWidget{const Insights({super.key});@override Widget build(BuildContext c)=>ListView(padding:const EdgeInsets.all(20),children:[Text('Mind insights',style:Theme.of(c).textTheme.headlineLarge),const Text('Notice the little ways you’re growing.',style:TextStyle(color:muted)),Card(color:Colors.white,elevation:0,child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Your mind at a glance',style:TextStyle(color:ink,fontWeight:FontWeight.w800,fontSize:18)),const SizedBox(height:12),const SizedBox(height:230,child:Center(child:CustomPaint(size:Size(240,220),painter:Radar()))),const Wrap(spacing:12,children:[Dot(teal,'Memory'),Dot(leaf,'Focus'),Dot(amber,'Speed'),Dot(Color(0xFF9D9ACB),'Logic'),Dot(Color(0xFFDBA6A0),'Language'),Dot(muted,'Calm')])] ))),const Card(color:mist,elevation:0,child:ListTile(title:Text('Your week in a nutshell',style:TextStyle(color:ink,fontWeight:FontWeight.w800)),subtitle:Text('You showed up consistently this week. Your focus sessions are becoming steadier.'))),const Row(children:[Expanded(child:Metric('Calm score','82','/100')),SizedBox(width:10),Expanded(child:Metric('Best time','8:42','min'))])]);}
