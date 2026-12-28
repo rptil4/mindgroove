@@ -7,8 +7,15 @@ import 'games_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await MindgroveAds.initialize();
+  // Start the Flutter UI first. Ad SDK initialization must never prevent
+  // the app from opening, especially on first launch or without network.
   runApp(const MindgroveApp());
+  try {
+    await MindgroveAds.initialize();
+  } catch (error, stackTrace) {
+    debugPrint('Mindgrove ads initialization failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
 }
 const ink=Color(0xFF16444D),mist=Color(0xFFEAF4F5),teal=Color(0xFF7FC8CC),sky=Color(0xFFBFE3F2),leaf=Color(0xFF7FC29A),amber=Color(0xFFF5C96B),sand=Color(0xFFF6F3EC),night=Color(0xFF1B2A33),muted=Color(0xFF668087);
 const btn=ButtonStyle(backgroundColor:WidgetStatePropertyAll(ink),foregroundColor:WidgetStatePropertyAll(Colors.white),padding:WidgetStatePropertyAll(EdgeInsets.all(16)),shape:WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius:BorderRadius.all(Radius.circular(28)))));
