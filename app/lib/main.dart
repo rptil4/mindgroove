@@ -5,7 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'services/mindgrove_ads.dart';
 import 'games_screen.dart';
 
-Future<void> main() async {\n  WidgetsFlutterBinding.ensureInitialized();\n  await MindgroveAds.initialize();\n  runApp(const MindgroveApp());\n}
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await MindgroveAds.initialize();
+  runApp(const MindgroveApp());
+}
 const ink=Color(0xFF16444D),mist=Color(0xFFEAF4F5),teal=Color(0xFF7FC8CC),sky=Color(0xFFBFE3F2),leaf=Color(0xFF7FC29A),amber=Color(0xFFF5C96B),sand=Color(0xFFF6F3EC),night=Color(0xFF1B2A33),muted=Color(0xFF668087);
 const btn=ButtonStyle(backgroundColor:WidgetStatePropertyAll(ink),foregroundColor:WidgetStatePropertyAll(Colors.white),padding:WidgetStatePropertyAll(EdgeInsets.all(16)),shape:WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius:BorderRadius.all(Radius.circular(28)))));
 class MindgroveApp extends StatelessWidget{const MindgroveApp({super.key});@override Widget build(BuildContext c)=>MaterialApp(title:'Mindgrove',debugShowCheckedModeBanner:false,theme:ThemeData(useMaterial3:true,scaffoldBackgroundColor:sand,colorScheme:ColorScheme.fromSeed(seedColor:teal,primary:ink),textTheme:const TextTheme(headlineLarge:TextStyle(fontSize:32,fontWeight:FontWeight.w800,color:ink),headlineMedium:TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:ink),titleLarge:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:ink))),home:const Shell());}
@@ -40,7 +44,8 @@ class _ShellState extends State<Shell>{
   void play()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Game(onFinish:_finishGame)));
   @override Widget build(BuildContext c){
     if(_loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));
-    if (!started) {\n      return Welcome(onStart: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Onboard(onDone: () async {
+    if (!started) {
+      return Welcome(onStart: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Onboard(onDone: () async {
       final prefs=await SharedPreferences.getInstance();
       await prefs.setBool('mindgrove.onboarded',true);
       if(mounted){setState(()=>started=true);Navigator.pop(context);}
