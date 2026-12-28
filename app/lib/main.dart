@@ -10,7 +10,55 @@ const btn=ButtonStyle(backgroundColor:WidgetStatePropertyAll(ink),foregroundColo
 class MindgroveApp extends StatelessWidget{const MindgroveApp({super.key});@override Widget build(BuildContext c)=>MaterialApp(title:'Mindgrove',debugShowCheckedModeBanner:false,theme:ThemeData(useMaterial3:true,scaffoldBackgroundColor:sand,colorScheme:ColorScheme.fromSeed(seedColor:teal,primary:ink),textTheme:const TextTheme(headlineLarge:TextStyle(fontSize:32,fontWeight:FontWeight.w800,color:ink),headlineMedium:TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:ink),titleLarge:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:ink))),home:const Shell());}
 enum TabKey{grove,map,insights,calm}
 class Shell extends StatefulWidget{const Shell({super.key});@override State<Shell> createState()=>_ShellState();}
-class _ShellState extends State<Shell>{TabKey tab=TabKey.grove;bool started=false;int drops=120,level=1;void play()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Game(onFinish:(){setState((){drops+=12;level++;});})));@override Widget build(BuildContext c){if(!started)return Welcome(onStart:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Onboard(onDone:(){setState(()=>started=true);Navigator.pop(context);}))));final pages=<Widget>[Home(drops:drops,play:play,library:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const Library())),premium:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const Plus()))),MapPage(level:level,play:play),const Insights(),const Calm()];return Scaffold(body:SafeArea(child:IndexedStack(index:tab.index,children:pages)),bottomNavigationBar:NavigationBar(selectedIndex:tab.index,onDestinationSelected:(i)=>setState(()=>tab=TabKey.values[i]),backgroundColor:Colors.white,indicatorColor:mist,destinations:const[NavigationDestination(icon:Icon(Icons.spa_outlined),label:'Grove'),NavigationDestination(icon:Icon(Icons.map_outlined),label:'Map'),NavigationDestination(icon:Icon(Icons.insights_outlined),label:'Insights'),NavigationDestination(icon:Icon(Icons.self_improvement_outlined),label:'Calm')]));}}
+class _ShellState extends State<Shell>{
+  TabKey tab=TabKey.grove;
+  bool started=false,_loading=true;
+  int drops=0,level=1,gamesPlayed=0;
+  @override void initState(){super.initState();_loadLocal();}
+  Future<void> _loadLocal() async {
+    final prefs=await SharedPreferences.getInstance();
+    if(!mounted)return;
+    setState((){
+      drops=prefs.getInt('mindgrove.drops')??0;
+      level=prefs.getInt('mindgrove.level')??1;
+      gamesPlayed=prefs.getInt('mindgrove.gamesPlayed')??0;
+      started=prefs.getBool('mindgrove.onboarded')??false;
+      _loading=false;
+    });
+  }
+  Future<void> _saveLocal() async {
+    final prefs=await SharedPreferences.getInstance();
+    await prefs.setInt('mindgrove.drops',drops);
+    await prefs.setInt('mindgrove.level',level);
+    await prefs.setInt('mindgrove.gamesPlayed',gamesPlayed);
+  }
+  Future<void> _finishGame() async {
+    setState((){drops+=12;level+=1;gamesPlayed+=1;});
+    await _saveLocal();
+  }
+  void play()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Game(onFinish:_finishGame)));
+  @override Widget build(BuildContext c){
+    if(_loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));
+    if(!started)return Welcome(onStart:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Onboard(onDone:() async {
+      final prefs=await SharedPreferences.getInstance();
+      await prefs.setBool('mindgrove.onboarded',true);
+      if(mounted){setState(()=>started=true);Navigator.pop(context);}
+    }))));
+    final pages=<Widget>[
+      Home(drops:drops,play:play,library:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const Library())),premium:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const Plus()))),
+      MapPage(level:level,play:play),const Insights(),const Calm()
+    ];
+    return Scaffold(
+      body:SafeArea(child:IndexedStack(index:tab.index,children:pages)),
+      bottomNavigationBar:NavigationBar(selectedIndex:tab.index,onDestinationSelected:(i)=>setState(()=>tab=TabKey.values[i]),backgroundColor:Colors.white,indicatorColor:mist,destinations:const[
+        NavigationDestination(icon:Icon(Icons.spa_outlined),label:'Grove'),
+        NavigationDestination(icon:Icon(Icons.map_outlined),label:'Map'),
+        NavigationDestination(icon:Icon(Icons.insights_outlined),label:'Insights'),
+        NavigationDestination(icon:Icon(Icons.self_improvement_outlined),label:'Calm')
+      ])
+    );
+  }
+}
 class Welcome extends StatelessWidget{const Welcome({super.key,required this.onStart});final VoidCallback onStart;@override Widget build(BuildContext c)=>Scaffold(backgroundColor:sky,body:SafeArea(child:Padding(padding:const EdgeInsets.all(24),child:Column(children:[const Brand(),const Spacer(),const IslandArt(height:260),Text('Grow your mind.\nCalm your day.',textAlign:TextAlign.center,style:Theme.of(c).textTheme.headlineLarge?.copyWith(fontSize:38)),const SizedBox(height:12),const Text('A little play, a little peace, a brighter you.',style:TextStyle(color:ink)),const Spacer(),SizedBox(width:double.infinity,child:FilledButton(onPressed:onStart,style:btn,child:const Text('Get started'))),TextButton(onPressed:onStart,child:const Text('I already have an account',style:TextStyle(color:ink)))]))));}
 class Onboard extends StatefulWidget{const Onboard({super.key,required this.onDone});final VoidCallback onDone;@override State<Onboard> createState()=>_OnboardState();}
 class _OnboardState extends State<Onboard>{String goal='Focus';bool reminder=true;@override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:const Text('A little about you'),backgroundColor:sand),body:Padding(padding:const EdgeInsets.all(22),child:ListView(padding:EdgeInsets.zero,children:[const LinearProgressIndicator(value:.7,color:teal,backgroundColor:mist),const SizedBox(height:24),Text('What would you like to grow?',style:Theme.of(c).textTheme.headlineLarge),const Text('Choose what feels right today. You can change this anytime.',style:TextStyle(color:muted)),RadioGroup<String>(groupValue:goal,onChanged:(x){if(x!=null)setState(()=>goal=x);},child:Column(children:[for(final v in ['Focus','Memory','Calm','Sleep wind-down'])Card(color:goal==v?mist:Colors.white,elevation:0,child:RadioListTile<String>(value:v,title:Text(v)))])),SwitchListTile(value:reminder,onChanged:(v)=>setState(()=>reminder=v),title:const Text('Daily gentle reminder')),const SizedBox(height:16),FilledButton(onPressed:widget.onDone,style:btn,child:const Text('Continue'))])));}
