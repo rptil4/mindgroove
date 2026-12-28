@@ -50,6 +50,7 @@ class _ShellState extends State<Shell>{
       await prefs.setBool('mindgrove.onboarded',true);
       if(mounted){setState(()=>started=true);Navigator.pop(context);}
     }))));
+    }
     final pages=<Widget>[
       Home(drops:drops,play:play,library:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const Library())),premium:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const Plus()))),
       MapPage(level:level,play:play),const Insights(),const Calm()
